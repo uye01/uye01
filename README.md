@@ -1,3 +1,10 @@
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/banner-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/banner-light.svg" width="100%" alt="Noise particles denoise into a neural network">
+</picture>
+</div>
+
 # Hi, I'm Hankyeol Kim 👋
 
 **M.S. Student, Industrial Engineering @ Seoul National University** · *Ph.D. position starting in Spring 2027*
@@ -83,27 +90,9 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 - **Physical AI Study Curriculum** — I designed our lab's Physical AI study curriculum, which is open to anyone who wants to follow along. [[Physical AI curriculum]](https://uye01.github.io/physical-ai-curriculum-2026/)
 - **DSBA Lab YouTube · Paper Review Talks** — Our lab regularly shares paper-review talks on its YouTube channel. [[DSBA YouTube]](https://www.youtube.com/@dsba2979)
 
-## 📊 GitHub Stats
-
 <div align="center">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=uye01&show_icons=true&hide_border=true&rank_icon=github&title_color=7C93FF&icon_color=52D0EC&text_color=9AA3B4&bg_color=161A24">
-  <img height="165" src="https://github-readme-stats.vercel.app/api?username=uye01&show_icons=true&hide_border=true&rank_icon=github&title_color=2C46C7&icon_color=3FBBD8&text_color=5F6672&bg_color=FFFFFF" alt="GitHub stats">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/wave-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/wave-light.svg" width="100%" alt="Drifting wave field">
 </picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=uye01&layout=compact&hide_border=true&langs_count=8&title_color=7C93FF&text_color=9AA3B4&bg_color=161A24">
-  <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=uye01&layout=compact&hide_border=true&langs_count=8&title_color=2C46C7&text_color=5F6672&bg_color=FFFFFF" alt="Top languages">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-activity-graph.vercel.app/graph?username=uye01&hide_border=true&bg_color=161A24&color=9AA3B4&line=7C93FF&point=52D0EC&area=true&area_color=7C93FF">
-  <img src="https://github-readme-activity-graph.vercel.app/graph?username=uye01&hide_border=true&bg_color=FFFFFF&color=5F6672&line=2C46C7&point=3FBBD8&area=true&area_color=2C46C7" alt="Contribution graph">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/output/github-contribution-grid-snake-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/output/github-contribution-grid-snake.svg" alt="Contribution snake">
-</picture>
-
 </div>
