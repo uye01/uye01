@@ -10,20 +10,11 @@
 **M.S. Student, Industrial Engineering @ Seoul National University** · *Ph.D. position starting in Spring 2027*
 [DSBA Lab](http://dsba.snu.ac.kr) (Data Science & Business Analytics Lab), advised by [Prof. Pilsung Kang](https://dsba.snu.ac.kr/professor/)
 
-[🏠 Homepage](https://uye01.github.io) · [📃 CV](https://uye01.github.io/HankyeolKim_CV.pdf) · [✉️ hankyeol@snu.ac.kr](mailto:hankyeol@snu.ac.kr) · [💼 LinkedIn](https://www.linkedin.com/in/hankyeol-kim-798641266/) · [🎓 Google Scholar](https://scholar.google.com/citations?user=TeoE3EAAAAAJ&hl=ko&oi=ao)
-
-<p>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat&logo=pytorch&logoColor=white" alt="PyTorch">
-  <img src="https://img.shields.io/badge/🤗%20Hugging%20Face-FFD21E?style=flat&logoColor=black" alt="Hugging Face">
-  <img src="https://img.shields.io/badge/NumPy-013243?style=flat&logo=numpy&logoColor=white" alt="NumPy">
-  <img src="https://img.shields.io/badge/LaTeX-008080?style=flat&logo=latex&logoColor=white" alt="LaTeX">
-  <img src="https://img.shields.io/badge/Git-F05032?style=flat&logo=git&logoColor=white" alt="Git">
-</p>
+[🏠 Homepage](https://uye01.github.io) · [📃 CV](https://uye01.github.io/HankyeolKim_CV.pdf) · [✉️ hankyeol@snu.ac.kr](mailto:hankyeol@snu.ac.kr) · [<img src="assets/linkedin.svg" height="15" align="absmiddle" alt=""> LinkedIn](https://www.linkedin.com/in/hankyeol-kim-798641266/) · [<img src="assets/google-scholar.svg" height="15" align="absmiddle" alt=""> Google Scholar](https://scholar.google.com/citations?user=TeoE3EAAAAAJ&hl=ko&oi=ao)
 
 ---
 
-## 🧑‍🔬 About Me
+## 😊 About Me
 
 Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul National University (SNU), advised by Prof. Pilsung Kang in the Data Science & Business Analytics Lab, and I received my B.S. in Physics and Astronomy from SNU. My past work spanned **physics-informed neural networks** and **LLM**; I am now working on **spatiotemporal diffusion** and **visual reasoning of VLM**. In the long term, I am pursuing **physical AI**.
 
@@ -39,6 +30,13 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
   Data Science & Business Analytics (DSBA) Lab. (Advisor: [Prof. Pilsung Kang](https://dsba.snu.ac.kr/professor/))
 - **Seoul National University** — B.S. in Physics and Astronomy *(Mar 2020 — Feb 2025)*
 - **Hana Academy Seoul** *(Mar 2017 — Feb 2020)*
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/fit-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/fit-light.svg" width="100%" alt="A curve fitted through noisy measurements">
+</picture>
+</div>
 
 ## 📄 Publications
 
@@ -78,12 +76,26 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
     - **LUXROBO** — IoT Smart Home on-premises app
 - **SBA SeSAC** · Boost Camp Mentor, Service Design *(Dec 2023 — Mar 2024)*
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-light.svg" width="100%" alt="A small robot pushes a block">
+</picture>
+</div>
+
 ## 🔬 Research Projects
 
 - **Korean Ministry of Trade, Industry and Energy (MOTIE) · National R&D Project** — Manufacturing AI Data Value Chain Construction Project *(Jul 2026 — Present)*
 - **Meritz Fire & Marine Insurance Co., Ltd.** — Contextual Bandit–Based Policy Optimization Framework for Insurance Restructuring Strategy Selection and Combination *(Apr 2026 — Present)*
 - **Samsung Fire & Marine Insurance Co., Ltd.** — Data Construction and Optimization for Training/Inference of an Information Retriever *(Mar 2025 — Mar 2026)*
 - **Electronics and Telecommunications Research Institute (ETRI)** — Anomalous Situation Detection Based on Individual Daily Patterns Using Location Information *(Jul 2025 — Nov 2025)*
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/go-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/go-light.svg" width="100%" alt="A capture on a Go board">
+</picture>
+</div>
 
 ## 🌱 Other Activities
 
