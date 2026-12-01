@@ -1,6 +1,7 @@
-"""Generate the profile README animation (light + dark variants).
+"""Generate the profile README images (light + dark variants).
 
-A small robot drives in, gets stuck against a box, bumps it twice, then pushes it away.
+robot-push: a small robot drives in, gets stuck against a box, bumps it twice, then pushes it away.
+homepage:   pill-shaped Homepage link.
 
 Usage: python assets/gen.py assets
 """
@@ -8,8 +9,8 @@ import io, os, sys
 
 OUT = sys.argv[1]
 THEMES = {
-    "light": dict(a="#2C46C7", b="#3FBBD8", line="#D9DBE3", warm="#CE6A6A", body="#FFFFFF"),
-    "dark":  dict(a="#7C93FF", b="#52D0EC", line="#2F3646", warm="#F08A8A", body="#161A24"),
+    "light": dict(a="#2C46C7", b="#3FBBD8", line="#D9DBE3", warm="#CE6A6A", body="#FFFFFF", tint=".07"),
+    "dark":  dict(a="#7C93FF", b="#52D0EC", line="#2F3646", warm="#F08A8A", body="#161A24", tint=".14"),
 }
 MONO = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"'
 CYC = 16  # seconds per loop
@@ -56,3 +57,20 @@ def push(c):
 for name, c in THEMES.items():
     with io.open(os.path.join(OUT, f"robot-push-{name}.svg"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(push(c) + "\n")
+
+
+def button(c):
+    """Pill-shaped Homepage link (the README wraps it in an <a>)."""
+    sans = 'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"'
+    return "\n".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Homepage">',
+        f'<rect x=".75" y=".75" width="120.5" height="32.5" rx="16.25" fill="{c["a"]}" fill-opacity="{c["tint"]}" stroke="{c["a"]}" stroke-opacity=".55" stroke-width="1.5"/>',
+        f'<path d="M16 17.5L23 11l7 6.5M18.2 16v7.2h9.6V16" fill="none" stroke="{c["a"]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+        f'<text x="71" y="21.6" text-anchor="middle" fill="{c["a"]}" {sans} font-size="13" font-weight="600">Homepage</text>',
+        "</svg>",
+    ])
+
+
+for name, c in THEMES.items():
+    with io.open(os.path.join(OUT, f"homepage-{name}.svg"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(button(c) + "\n")
