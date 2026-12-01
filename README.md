@@ -1,10 +1,3 @@
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/banner-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/banner-light.svg" width="100%" alt="Noise particles denoise into a neural network">
-</picture>
-</div>
-
 # Hi, I'm Hankyeol Kim 👋
 
 **M.S. Student, Industrial Engineering @ Seoul National University** · *Ph.D. position starting in Spring 2027*
@@ -14,7 +7,12 @@
 
 ---
 
-## 😊 About Me
+## ☕ About Me
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-hello-dark.svg">
+  <img align="right" src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-hello-light.svg" width="24%" alt="A robot waves next to a cup of coffee">
+</picture>
 
 Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul National University (SNU), advised by Prof. Pilsung Kang in the Data Science & Business Analytics Lab, and I received my B.S. in Physics and Astronomy from SNU. My past work spanned **physics-informed neural networks** and **LLM**; I am now working on **spatiotemporal diffusion** and **visual reasoning of VLM**. In the long term, I am pursuing **physical AI**.
 
@@ -24,6 +22,13 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 | `NOW` | Spatiotemporal Diffusion · Visual Reasoning of VLM |
 | `NEXT` | Physical AI |
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-cap-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-cap-light.svg" width="100%" alt="A robot in a graduation cap tosses it into the air">
+</picture>
+</div>
+
 ## 🎓 Education
 
 - **Seoul National University** — M.S. in Industrial Engineering *(Mar 2025 — Present)*
@@ -31,14 +36,12 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 - **Seoul National University** — B.S. in Physics and Astronomy *(Mar 2020 — Feb 2025)*
 - **Hana Academy Seoul** *(Mar 2017 — Feb 2020)*
 
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/fit-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/fit-light.svg" width="100%" alt="A curve fitted through noisy measurements">
-</picture>
-</div>
-
 ## 📄 Publications
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-papers-dark.svg">
+  <img align="right" src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-papers-light.svg" width="24%" alt="Papers land on a stack one by one and a robot cheers">
+</picture>
 
 <sub>\* Co-first author · † Corresponding author</sub>
 
@@ -78,8 +81,8 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-light.svg" width="100%" alt="A small robot pushes a block">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-push-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-push-light.svg" width="100%" alt="A small robot pushes a block">
 </picture>
 </div>
 
@@ -90,13 +93,6 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 - **Samsung Fire & Marine Insurance Co., Ltd.** — Data Construction and Optimization for Training/Inference of an Information Retriever *(Mar 2025 — Mar 2026)*
 - **Electronics and Telecommunications Research Institute (ETRI)** — Anomalous Situation Detection Based on Individual Daily Patterns Using Location Information *(Jul 2025 — Nov 2025)*
 
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/go-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/go-light.svg" width="100%" alt="A capture on a Go board">
-</picture>
-</div>
-
 ## 🌱 Other Activities
 
 - **Physical AI Study Curriculum** — I designed our lab's Physical AI study curriculum, which is open to anyone who wants to follow along. [[Physical AI curriculum]](https://uye01.github.io/physical-ai-curriculum-2026/)
@@ -104,7 +100,7 @@ Hi! I am Hankyeol Kim, an M.S. student in Industrial Engineering at Seoul Nation
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/wave-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/wave-light.svg" width="100%" alt="Drifting wave field">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-stars-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-stars-light.svg" width="100%" alt="A robot stops to watch a shooting star">
 </picture>
 </div>
