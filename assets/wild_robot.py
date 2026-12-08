@@ -30,7 +30,7 @@ THEMES = {
                   cell=["#ECEEF2", "#9BE9A8", "#40C463", "#30A14E", "#216E39"],
                   blade=["#D5D9E0", "#40C463", "#216E39", "#17552B", "#0F3F1F"],
                   M="#C4CAD6", D="#7A8296", K="#1E2128", P="#3A4152", skin="#F2C9A0", hair="#3A2A20",
-                  hp=["#30A14E", "#D9A520", "#CE6A6A"],
+                  hp=["#30A14E", "#D9A520", "#CE6A6A"], path=["#EBDDB6", "#D3C08C"], wood=["#CDEBD2", "#2F9E58", "#7AD694", "#1E6E3C", "#8A5A3A"],
                   sky=["#CFE4FF", "#E3F0FF", "#F3F9FF"], ground=["#CDEBD2", "#DDF3E1"], plat="#A9DDB2", rim="#7CC48A",
                   tag=dict(VISION="#2A9CB8", CONTROL="#CE6A6A", GEN="#8A63D2", REPR="#2C46C7",
                            EFFIC="#B9801A", ROBOT="#30A14E", PLAN="#0F8F7E", PHYSICS="#C2569B")),
@@ -39,7 +39,7 @@ THEMES = {
                   cell=["#171C24", "#0E4429", "#006D32", "#26A641", "#39D353"],
                   blade=["#242B37", "#26A641", "#39D353", "#0E4429", "#0B3A22"],
                   M="#AEB6C6", D="#6B7489", K="#4C556A", P="#8D96A8", skin="#F2C9A0", hair="#5A4636",
-                  hp=["#39D353", "#E3B341", "#F08A8A"],
+                  hp=["#39D353", "#E3B341", "#F08A8A"], path=["#3B3323", "#4F4530"], wood=["#122A1C", "#1F6B3A", "#3BA55D", "#113F23", "#5A3E2B"],
                   sky=["#111A30", "#172240", "#1D2B4F"], ground=["#143021", "#102619"], plat="#1F4A30", rim="#2E6B45",
                   tag=dict(VISION="#52D0EC", CONTROL="#F08A8A", GEN="#B79CFF", REPR="#7C93FF",
                            EFFIC="#E3B341", ROBOT="#39D353", PLAN="#3DD6C1", PHYSICS="#F08CCB")),
@@ -150,6 +150,18 @@ bbbbbbbbbb
 ..b...b...
 .bbbbbbbb.
 """]
+TREE = """
+...GGGG...
+..GGGGGG..
+.GGgGGGGG.
+GGgGGGGGGG
+GGGGGGGGGG
+GGGGGGGGdG
+.GGGGGGdG.
+..GGGGGG..
+....TT....
+....TT....
+"""
 CURSOR = """
 #....
 ##...
@@ -365,11 +377,22 @@ def sprite(art, pal, s, outline=False, top=True):
 def ptext(x, y, s, fill, px=2, anchor="start", extra="", shadow=None):
     """Bitmap text; (x, y) is the top-left corner (top-right with anchor="end")."""
     s = s.upper()
+    adv, fat = 6.5 * px, px / 2
     if anchor == "end":
-        x -= len(s) * 6 * px - px
+        x -= len(s) * adv - px
     d = []
     for i, ch in enumerate(s):
-        d += runs(FONT.get(ch, FONT["?"]).split("/"), px, x + i * 6 * px, y, on="#").get("#", [])
+        for r, row in enumerate(FONT.get(ch, FONT["?"]).split("/")):
+            k = 0
+            while k < 5:
+                if row[k] == "#":
+                    n = 1
+                    while k + n < 5 and row[k + n] == "#":
+                        n += 1
+                    d.append(f"M{x + i * adv + k * px:g} {y + r * px:g}h{n * px + fat:g}v{px:g}h-{n * px + fat:g}z")
+                    k += n
+                else:
+                    k += 1
     body = f'<path shape-rendering="crispEdges" fill="{fill}" d="{"".join(d)}" {extra}/>'
     return (f'<path shape-rendering="crispEdges" fill="{shadow}" transform="translate({px},{px})" d="{"".join(d)}"/>' if shadow else "") + body
 
@@ -442,31 +465,47 @@ def frame(c):
             f'<rect x="3" y="3" width="{W-6}" height="{H-6}" fill="{c["panel"]}"/></g>')
 
 
-def overworld(c, grid):
+def overworld(c, grid, route):
+    """The contribution graph as a map: grass on days with commits, a dirt path where the trainer
+    walks over empty days, trees all around."""
     o = [frame(c)]
-    o.append(f'<rect class="dot" shape-rendering="crispEdges" x="17" y="19" width="8" height="8" fill="{c["hp"][0]}"/>')
-    o.append(ptext(33, 16, "WILD ROBOT FIELD", c["ink"], 2))
-    o.append(ptext(W - 17, 16, "TALL GRASS = COMMITS", c["muted"], 2, "end"))
-    tiles, deco, grass = [[] for _ in range(5)], [[] for _ in range(5)], {}
+    o.append(f'<defs><clipPath id="map"><rect x="3" y="3" width="{W-6}" height="{H-6}"/></clipPath></defs><g clip-path="url(#map)">')
+    o.append(f'<rect shape-rendering="crispEdges" x="3" y="3" width="{W-6}" height="{H-6}" fill="{c["wood"][0]}"/>')
+    tree_pal = {"G": c["wood"][1], "g": c["wood"][2], "d": c["wood"][3], "T": c["wood"][4], "O": c["edge"]}
+    tree = sprite(TREE, tree_pal, 3, True)
+    spots = [(x, y) for x in range(-1, WEEKS + 1) for y in (-1, 7)] + [(x, y) for x in (-1, WEEKS) for y in range(7)]
+    spots += [(x, y) for x in range(WEEKS) for y in range(7) if grid[x][y] is None]
+    for x, y in sorted(spots, key=lambda p: p[1]):
+        px, py = cell_xy(x, y)
+        o.append(f'<g transform="translate({px},{py})">{tree}</g>')
+    tiles, specks, grass = {}, {}, {}
     for x in range(WEEKS):
         for y in range(7):
             lv = grid[x][y]
             if lv is None:
                 continue
             px, py = cell_xy(x, y)
-            tiles[lv].append(f"M{px} {py}h{TILE}v{TILE}h-{TILE}z")
+            kind = "path" if lv == 0 and (x, y) in route else lv
+            tiles.setdefault(kind, []).append(f"M{px} {py}h{TILE}v{TILE}h-{TILE}z")
             if lv == 0:
-                deco[0] += runs(SPECKS.strip().splitlines(), 3, px, py)["b"]
+                specks.setdefault(kind, []).extend(runs(SPECKS.strip().splitlines(), 3, px, py)["b"])
             else:
                 grass.setdefault((lv, (x * 3 + y) % 3), []).extend(runs(GRASS[lv > 2].strip().splitlines(), 3, px, py)["b"])
+    fill = lambda kind, i: c["path"][i] if kind == "path" else (c["cell"][kind] if i == 0 else c["blade"][kind])
     o.append('<g shape-rendering="crispEdges">')
-    for lv in range(5):
-        if tiles[lv]:
-            o.append(f'<path fill="{c["cell"][lv]}" d="{"".join(tiles[lv])}"/>')
-    o.append(f'<path fill="{c["blade"][0]}" d="{"".join(deco[0])}"/>')
+    for kind, d in tiles.items():
+        o.append(f'<path fill="{fill(kind, 0)}" d="{"".join(d)}"/>')
+    for kind, d in specks.items():
+        o.append(f'<path fill="{fill(kind, 1)}" d="{"".join(d)}"/>')
     for (lv, k), d in sorted(grass.items()):
         o.append(f'<path class="gr g{k}" fill="{c["blade"][lv]}" d="{"".join(d)}"/>')
-    o.append("</g>")
+    o.append("</g></g>")
+    # signs over the top row of trees
+    o.append(window(c, 10, 9, 250, 28))
+    o.append(f'<rect class="dot" shape-rendering="crispEdges" x="20" y="19" width="8" height="8" fill="{c["hp"][0]}"/>')
+    o.append(ptext(36, 16, "WILD ROBOT FIELD", c["ink"], 2))
+    o.append(window(c, W - 10 - 284, 9, 284, 28))
+    o.append(ptext(W - 22, 16, "TALL GRASS = COMMITS", c["muted"], 2, "end"))
     return "".join(o)
 
 
@@ -549,7 +588,7 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
             vis.set(at(a), "1").set(at(b), "0")
             wipe.set(at(a) - 0.02, "scaleX(1)").tween(at(a), at(a + 0.6), "scaleX(0)")
         return (f'<g class="{vis.name}" opacity="0">{ptext(28, 224, line1, c["ink"], shadow=c["shade"])}{ptext(28, 250, line2, fill2, shadow=c["shade"])}'
-                f'<rect class="{wipe.name}" style="transform-origin:480px 0" x="22" y="218" width="458" height="54" fill="{c["panel"]}"/></g>')
+                f'<rect class="{wipe.name}" style="transform-origin:456px 0" x="22" y="218" width="434" height="54" fill="{c["panel"]}"/></g>')
 
     o = [f'<g class="{show.name}" opacity="0">', frame(c)]
     # field: flat colour bands, platforms
@@ -580,13 +619,13 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
     o.append(ptext(38, 54, "HP", c["a"]))
     o.append(bar(c, 70, 57, 206, f'<g class="{hp.name}" style="transform-origin:70px 61px"><rect class="{hc.name}" x="70" y="57" width="206" height="9" fill="{c["hp"][0]}"/></g>'))
     # player status
-    o.append(window(c, 228, 132, 264, 66))
-    o.append(ptext(242, 143, "HANKYEOL", c["ink"], shadow=c["shade"]) + ptext(478, 143, "LV26", c["muted"], 2, "end"))
-    o.append(ptext(242, 164, "HP", c["a"]))
-    o.append(bar(c, 274, 167, 202, f'<g class="{php.name}" style="transform-origin:274px 171px"><rect x="274" y="167" width="202" height="9" fill="{c["hp"][0]}"/></g>'))
-    o.append(ptext(242, 183, "EXP", c["muted"], 1))
-    o.append(f'<g shape-rendering="crispEdges"><rect x="274" y="184" width="202" height="5" fill="{c["line"]}"/>'
-             f'<g class="{exp.name}" style="transform-origin:274px 186px;transform:scaleX({e0})"><rect x="274" y="184" width="202" height="5" fill="{c["b"]}"/></g></g>')
+    o.append(window(c, 206, 132, 264, 66))
+    o.append(ptext(220, 143, "HANKYEOL", c["ink"], shadow=c["shade"]) + ptext(456, 143, "LV26", c["muted"], 2, "end"))
+    o.append(ptext(220, 164, "HP", c["a"]))
+    o.append(bar(c, 252, 167, 202, f'<g class="{php.name}" style="transform-origin:252px 171px"><rect x="252" y="167" width="202" height="9" fill="{c["hp"][0]}"/></g>'))
+    o.append(ptext(220, 183, "EXP", c["muted"], 1))
+    o.append(f'<g shape-rendering="crispEdges"><rect x="252" y="184" width="202" height="5" fill="{c["line"]}"/>'
+             f'<g class="{exp.name}" style="transform-origin:252px 186px;transform:scaleX({e0})"><rect x="252" y="184" width="202" height="5" fill="{c["b"]}"/></g></g>')
     # dialogue window
     o.append(window(c, 8, 206, 824, 78))
     o.append(message([(0, 2.0)], "A wild " + name, "appeared!", c["ink"]))
@@ -596,14 +635,14 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
     o.append(message([(6.0, 8.0)], name + " used", MOVES[name] + "!", c["warm"]))
     o.append(message([(12.4, 14.2)], name, "joined the lab!", c["a"]))
     o.append(message([(14.2, BATTLE + 0.3)], "HANKYEOL gained", f"{level * 7} EXP!", c["a"]))
-    o.append(f'<path class="more" shape-rendering="crispEdges" d="M462 264h12v3h-3v3h-6v-3h-3z" fill="{c["warm"]}"/>')
+    o.append(f'<path class="more" shape-rendering="crispEdges" d="M438 264h12v3h-3v3h-6v-3h-3z" fill="{c["warm"]}"/>')
     # technique menu
-    o.append(f'<g class="{menu.name}" opacity="0">' + window(c, 500, 170, 332, 114))
+    o.append(f'<g class="{menu.name}" opacity="0">' + window(c, 476, 170, 356, 114))
     for i, (s, tag) in enumerate(skills):
         y = 180 + i * 24
-        o.append(f'<rect class="{sel[i].name}" shape-rendering="crispEdges" opacity="0" x="508" y="{y}" width="316" height="22" fill="{c["a"]}" fill-opacity=".2"/>')
-        o.append(ptext(528, y + 4, s, c["ink"], shadow=c["shade"]))
-    o.append(f'<g class="{cur.name}"><g transform="translate(511,184)">{sprite(CURSOR, {"#": c["a"]}, 2)}</g></g>')
+        o.append(f'<rect class="{sel[i].name}" shape-rendering="crispEdges" opacity="0" x="484" y="{y}" width="340" height="22" fill="{c["a"]}" fill-opacity=".2"/>')
+        o.append(ptext(504, y + 4, s, c["ink"], shadow=c["shade"]))
+    o.append(f'<g class="{cur.name}"><g transform="translate(487,184)">{sprite(CURSOR, {"#": c["a"]}, 2)}</g></g>')
     o.append("</g></g>")
     return "".join(o)
 
@@ -681,7 +720,7 @@ def build(c, grid, seed):
          f'aria-label="A trainer walks through the contribution graph, meets wild robots and battles them with AI techniques">']
     o.append(f"<style>{css}</style>")
     o.append(f'<g class="{fade.name}">')
-    o.append(overworld(c, grid))
+    o.append(overworld(c, grid, {start} | {p for leg in legs for p in leg}))
     o.append(f'<g class="{move.name}" style="transform:{pos(start)}">'
              f'<g class="{bubble.name}" opacity="0" shape-rendering="crispEdges"><rect x="6" y="{oy-25}" width="18" height="21" fill="{c["win"]}"/><rect x="8" y="{oy-23}" width="14" height="17" fill="{c["panel"]}"/>'
              f'{ptext(10, oy - 22, "!", c["warm"], 2)}</g>'
