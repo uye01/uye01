@@ -5,6 +5,9 @@ A trainer wanders through it, runs into wild robots and battles them with AI tec
 The trainer's route, the robots and the techniques are re-rolled on every run, so the
 workflow that runs this on a schedule gives a different scene each time.
 
+Everything is drawn as pixel art in the style of an old handheld RPG: bitmap font,
+square tiles, boxed dialogue windows.
+
 Usage:
   GITHUB_TOKEN=... python assets/wild_robot.py OUT_DIR [--login NAME] [--seed N]
   python assets/wild_robot.py OUT_DIR --demo        # made-up contribution data, for local previews
@@ -13,34 +16,31 @@ import argparse, io, json, os, random, sys, time, urllib.request
 
 sys.dont_write_bytecode = True
 
-WEEKS, PITCH, CELL = 26, 31, 27
-W, H = 840, 264
-X0, Y0 = 19, 38      # top-left tile
+WEEKS, PITCH, TILE = 26, 31, 30
+W, H = 840, 292
+X0, Y0 = 17, 48      # top-left tile
 STEP = 0.34          # seconds per tile
-BATTLE = 12.4        # seconds per battle
+BATTLE = 16.2        # seconds per battle
 EPS = 0.01
-MONO = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"'
-EX, EY = 432, 100    # centre of the enemy sprite in the battle scene
+EX, EY = 684, 76     # centre of the enemy sprite in the battle scene
 
 THEMES = {
-    "light": dict(panel="#FFFFFF", ink="#1E2128", muted="#5F6672", line="#D9DBE3", box="#F6F7FA",
+    "light": dict(panel="#FFFFFF", ink="#1E2128", muted="#5F6672", line="#D9DBE3", win="#1E2128", win2="#C4CAD6",
                   a="#2C46C7", a2="#1F3394", b="#3FBBD8", warm="#CE6A6A", flash="#1E2128",
-                  cell=["#EEF0F3", "#9BE9A8", "#40C463", "#30A14E", "#216E39"],
-                  speck=["#DCDFE5", "#7FDB90", "#2FA650", "#237F3D", "#17552B"],
-                  blade=["", "#40C463", "#216E39", "#1A5C2E", "#0F4A22"],
+                  cell=["#ECEEF2", "#9BE9A8", "#40C463", "#30A14E", "#216E39"],
+                  blade=["#D5D9E0", "#40C463", "#216E39", "#17552B", "#0F3F1F"],
                   M="#C4CAD6", D="#7A8296", K="#1E2128", P="#3A4152", skin="#F2C9A0", hair="#3A2A20",
                   hp=["#30A14E", "#D9A520", "#CE6A6A"],
-                  sky=["#E6F0FF", "#F8FBFF"], ground="#E4F4E7", plat="#C9EBCF", rim="#A3D9AD", shadow="#1E2128",
+                  sky=["#CFE4FF", "#E3F0FF", "#F3F9FF"], ground=["#CDEBD2", "#DDF3E1"], plat="#A9DDB2", rim="#7CC48A",
                   tag=dict(VISION="#2A9CB8", CONTROL="#CE6A6A", GEN="#8A63D2", REPR="#2C46C7",
                            EFFIC="#B9801A", ROBOT="#30A14E", PLAN="#0F8F7E", PHYSICS="#C2569B")),
-    "dark":  dict(panel="#11151D", ink="#ECEEF3", muted="#9AA3B4", line="#2F3646", box="#181D28",
+    "dark":  dict(panel="#11151D", ink="#ECEEF3", muted="#9AA3B4", line="#2F3646", win="#9AA3B4", win2="#3A4152",
                   a="#7C93FF", a2="#5A70D8", b="#52D0EC", warm="#F08A8A", flash="#FFFFFF",
                   cell=["#171C24", "#0E4429", "#006D32", "#26A641", "#39D353"],
-                  speck=["#222935", "#14592F", "#0A8A40", "#1E8A36", "#2BAE44"],
-                  blade=["", "#26A641", "#39D353", "#0E4429", "#0E4429"],
+                  blade=["#242B37", "#26A641", "#39D353", "#0E4429", "#0B3A22"],
                   M="#AEB6C6", D="#6B7489", K="#4C556A", P="#8D96A8", skin="#F2C9A0", hair="#5A4636",
                   hp=["#39D353", "#E3B341", "#F08A8A"],
-                  sky=["#172036", "#11151D"], ground="#12241A", plat="#1B3B28", rim="#2A5E3D", shadow="#000000",
+                  sky=["#111A30", "#172240", "#1D2B4F"], ground=["#143021", "#102619"], plat="#1F4A30", rim="#2E6B45",
                   tag=dict(VISION="#52D0EC", CONTROL="#F08A8A", GEN="#B79CFF", REPR="#7C93FF",
                            EFFIC="#E3B341", ROBOT="#39D353", PLAN="#3DD6C1", PHYSICS="#F08CCB")),
 }
@@ -50,6 +50,36 @@ SKILLS = [("Vision-Language Model", "VISION"), ("Reinforcement Learning", "CONTR
           ("Self-Supervised Learning", "REPR"), ("Contrastive Learning", "REPR"),
           ("Knowledge Distillation", "EFFIC"), ("Sim-to-Real Transfer", "ROBOT"),
           ("World Model", "PLAN"), ("Physics-Informed NN", "PHYSICS")]
+
+# what each robot does on its own turn
+MOVES = {"ROVER": "Wheel Spin", "MANIPULATOR": "Pick and Place", "QUADRUPED": "Trot Tackle",
+         "DRONE": "Rotor Gust", "HUMANOID": "Backflip"}
+
+# 5 x 7 bitmap font (upper case only)
+FONT = {
+    "A": ".###./#...#/#...#/#####/#...#/#...#/#...#", "B": "####./#...#/#...#/####./#...#/#...#/####.",
+    "C": ".###./#...#/#..../#..../#..../#...#/.###.", "D": "####./#...#/#...#/#...#/#...#/#...#/####.",
+    "E": "#####/#..../#..../####./#..../#..../#####", "F": "#####/#..../#..../####./#..../#..../#....",
+    "G": ".###./#...#/#..../#.###/#...#/#...#/.###.", "H": "#...#/#...#/#...#/#####/#...#/#...#/#...#",
+    "I": ".###./..#../..#../..#../..#../..#../.###.", "J": "..###/...#./...#./...#./...#./#..#./.##..",
+    "K": "#...#/#..#./#.#../##.../#.#../#..#./#...#", "L": "#..../#..../#..../#..../#..../#..../#####",
+    "M": "#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#", "N": "#...#/##..#/#.#.#/#..##/#...#/#...#/#...#",
+    "O": ".###./#...#/#...#/#...#/#...#/#...#/.###.", "P": "####./#...#/#...#/####./#..../#..../#....",
+    "Q": ".###./#...#/#...#/#...#/#.#.#/#..#./.##.#", "R": "####./#...#/#...#/####./#.#../#..#./#...#",
+    "S": ".####/#..../#..../.###./....#/....#/####.", "T": "#####/..#../..#../..#../..#../..#../..#..",
+    "U": "#...#/#...#/#...#/#...#/#...#/#...#/.###.", "V": "#...#/#...#/#...#/.#.#./.#.#./..#../..#..",
+    "W": "#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#", "X": "#...#/#...#/.#.#./..#../.#.#./#...#/#...#",
+    "Y": "#...#/#...#/.#.#./..#../..#../..#../..#..", "Z": "#####/....#/...#./..#../.#.../#..../#####",
+    "0": ".###./#...#/#..##/#.#.#/##..#/#...#/.###.", "1": "..#../.##../..#../..#../..#../..#../.###.",
+    "2": ".###./#...#/....#/...#./..#../.#.../#####", "3": "####./....#/....#/.###./....#/....#/####.",
+    "4": "...#./..##./.#.#./#..#./#####/...#./...#.", "5": "#####/#..../####./....#/....#/#...#/.###.",
+    "6": ".###./#..../#..../####./#...#/#...#/.###.", "7": "#####/....#/...#./..#../.#.../.#.../.#...",
+    "8": ".###./#...#/#...#/.###./#...#/#...#/.###.", "9": ".###./#...#/#...#/.####/....#/....#/.###.",
+    "!": "..#../..#../..#../..#../..#../...../..#..", "?": ".###./#...#/....#/...#./..#../...../..#..",
+    ".": "...../...../...../...../...../...../..#..", "-": "...../...../...../.###./...../...../.....",
+    "=": "...../...../.###./...../.###./...../.....", ":": "...../..#../...../...../...../..#../.....",
+    " ": "...../...../...../...../...../...../.....",
+}
 
 # trainer: head/body (front and back) + two leg frames
 T_FRONT = """
@@ -83,6 +113,52 @@ LEGS = ["""
 .PP....PP.
 .KK....KK.
 """]
+
+# 10 x 10 tile decorations
+SPECKS = """
+..........
+..b.......
+......b...
+..........
+...b......
+.......b..
+..........
+.b........
+.....b....
+..........
+"""
+GRASS = ["""
+..........
+...b......
+..bbb..b..
+.bbbbbbbb.
+..........
+......b...
+.b...bbb..
+bbb.bbbbb.
+..........
+..........
+""", """
+...b...b..
+..bbb.bbb.
+.bbbbbbbbb
+..........
+.b...b....
+bbb.bbb.b.
+bbbbbbbbbb
+..........
+..b...b...
+.bbbbbbbb.
+"""]
+CURSOR = """
+#....
+##...
+###..
+####.
+###..
+##...
+#....
+"""
 
 ROBOTS = {
     "ROVER": """
@@ -250,36 +326,59 @@ class Track:
         return f"@keyframes {self.name}{{{''.join(out)}}}.{self.name}{{animation:{self.name} {total:g}s linear infinite}}"
 
 
-def sprite(art, pal, s):
-    """Pixel art -> one <path> per colour, horizontal runs merged."""
+def runs(rows, s, x0=0, y0=0, on=None):
+    """Path data per character of a pixel grid, horizontal runs merged."""
     paths = {}
-    for y, row in enumerate(art.strip().splitlines()):
+    for y, row in enumerate(rows):
         x = 0
         while x < len(row):
-            ch = row[x]
-            n = 1
+            ch, n = row[x], 1
             while x + n < len(row) and row[x + n] == ch:
                 n += 1
-            if ch != ".":
-                paths.setdefault(ch, []).append(f"M{x*s} {y*s}h{n*s}v{s}h-{n*s}z")
+            if ch != "." and (on is None or ch == on):
+                paths.setdefault(ch, []).append(f"M{x0 + x*s:g} {y0 + y*s:g}h{n*s:g}v{s:g}h-{n*s:g}z")
             x += n
-    return '<g shape-rendering="crispEdges">' + "".join(f'<path fill="{pal[ch]}" d="{"".join(d)}"/>' for ch, d in paths.items()) + "</g>"
+    return paths
 
 
-def trainer(pal, s, back=False, animate=True):
+def sprite(art, pal, s):
+    p = runs(art.strip().splitlines(), s)
+    return '<g shape-rendering="crispEdges">' + "".join(f'<path fill="{pal[ch]}" d="{"".join(d)}"/>' for ch, d in p.items()) + "</g>"
+
+
+def ptext(x, y, s, fill, px=2, anchor="start", extra=""):
+    """Bitmap text; (x, y) is the top-left corner (top-right with anchor="end")."""
+    s = s.upper()
+    if anchor == "end":
+        x -= len(s) * 6 * px - px
+    d = []
+    for i, ch in enumerate(s):
+        d += runs(FONT.get(ch, FONT["?"]).split("/"), px, x + i * 6 * px, y, on="#").get("#", [])
+    return f'<path shape-rendering="crispEdges" fill="{fill}" d="{"".join(d)}" {extra}/>'
+
+
+def window(c, x, y, w, h):
+    """Boxed window with a double border."""
+    return (f'<g shape-rendering="crispEdges"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c["win"]}"/>'
+            f'<rect x="{x+3}" y="{y+3}" width="{w-6}" height="{h-6}" fill="{c["panel"]}"/>'
+            f'<rect x="{x+5.5}" y="{y+5.5}" width="{w-11}" height="{h-11}" fill="none" stroke="{c["win2"]}"/></g>')
+
+
+def bar(c, x, y, w, inner):
+    """Health bar frame; `inner` is the markup of the fill."""
+    return (f'<g shape-rendering="crispEdges"><rect x="{x-2}" y="{y-2}" width="{w+4}" height="13" fill="{c["win"]}"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="9" fill="{c["line"]}"/>{inner}</g>')
+
+
+def trainer(pal, s, back=False):
     """Body plus two alternating leg frames (10 x 12 pixels)."""
-    legs = "".join(f'<g class="{"lg" + str(i) if animate else ""}" transform="translate(0,{10*s})"{" opacity=\"0\"" if i and animate else ""}>{sprite(a, pal, s)}</g>'
-                   for i, a in enumerate(LEGS[: 2 if animate else 1]))
+    legs = "".join(f'<g class="lg{i}" transform="translate(0,{10*s})"{" opacity=\"0\"" if i else ""}>{sprite(a, pal, s)}</g>' for i, a in enumerate(LEGS))
     return sprite(T_BACK if back else T_FRONT, pal, s) + legs
 
 
 def palette(c):
     return {"M": c["M"], "D": c["D"], "K": c["K"], "A": c["a"], "L": c["b"], "R": c["warm"], "W": "#FFFFFF",
             "C": c["a"], "c": c["a2"], "S": c["skin"], "H": c["hair"], "E": "#1E2128", "B": c["b"], "P": c["P"]}
-
-
-def txt(x, y, s, fill, size=12, weight=700, extra=""):
-    return f'<text x="{x}" y="{y}" fill="{fill}" {MONO} font-size="{size}" font-weight="{weight}" {extra}>{s}</text>'
 
 
 def cell_xy(col, row):
@@ -322,28 +421,35 @@ def plan_route(grid, rnd):
 
 # ---------------------------------------------------------------- scenes
 def frame(c):
-    return f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="12" fill="{c["panel"]}" stroke="{c["line"]}" stroke-width="1.5"/>'
+    return (f'<g shape-rendering="crispEdges"><rect width="{W}" height="{H}" fill="{c["win"]}"/>'
+            f'<rect x="3" y="3" width="{W-6}" height="{H-6}" fill="{c["panel"]}"/></g>')
 
 
 def overworld(c, grid):
     o = [frame(c)]
-    o.append(f'<circle class="dot" cx="24" cy="18" r="3.5" fill="{c["hp"][0]}"/>')
-    o.append(txt(34, 22, "WILD ROBOT FIELD", c["ink"], 11, 700, 'letter-spacing=".08em"'))
-    o.append(txt(W - 19, 22, f"last {WEEKS} weeks &#183; tall grass = commits", c["muted"], 10.5, 500, 'text-anchor="end"'))
+    o.append(f'<rect class="dot" shape-rendering="crispEdges" x="17" y="19" width="8" height="8" fill="{c["hp"][0]}"/>')
+    o.append(ptext(33, 16, "WILD ROBOT FIELD", c["ink"], 2))
+    o.append(ptext(W - 17, 16, "TALL GRASS = COMMITS", c["muted"], 2, "end"))
+    tiles, deco, grass = [[] for _ in range(5)], [[] for _ in range(5)], {}
     for x in range(WEEKS):
         for y in range(7):
             lv = grid[x][y]
             if lv is None:
                 continue
             px, py = cell_xy(x, y)
-            o.append(f'<rect x="{px}" y="{py}" width="{CELL}" height="{CELL}" rx="6" fill="{c["cell"][lv]}"/>')
-            k = (x * 7 + y * 3) % 4   # vary the ground texture a little from tile to tile
-            o.append(f'<path d="M{px+6+k} {py+7}h2M{px+17-k} {py+12+k}h2M{px+9+k} {py+20}h2" stroke="{c["speck"][lv]}" stroke-width="2" stroke-linecap="round"/>')
-            if lv:
-                h = 5 + lv * 2.5
-                b = py + 23
-                o.append(f'<path class="gr g{(x * 3 + y) % 3}" d="M{px+4} {b}l2-{h-3}l2 {h-3}M{px+9.5} {b}l2.5-{h}l2.5 {h}M{px+16} {b}l2.5-{h-2}l2.5 {h-2}M{px+13} {b-1}l1.5-{h-5}l1.5 {h-5}" '
-                         f'fill="none" stroke="{c["blade"][lv]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
+            tiles[lv].append(f"M{px} {py}h{TILE}v{TILE}h-{TILE}z")
+            if lv == 0:
+                deco[0] += runs(SPECKS.strip().splitlines(), 3, px, py)["b"]
+            else:
+                grass.setdefault((lv, (x * 3 + y) % 3), []).extend(runs(GRASS[lv > 2].strip().splitlines(), 3, px, py)["b"])
+    o.append('<g shape-rendering="crispEdges">')
+    for lv in range(5):
+        if tiles[lv]:
+            o.append(f'<path fill="{c["cell"][lv]}" d="{"".join(tiles[lv])}"/>')
+    o.append(f'<path fill="{c["blade"][0]}" d="{"".join(deco[0])}"/>')
+    for (lv, k), d in sorted(grass.items()):
+        o.append(f'<path class="gr g{k}" fill="{c["blade"][lv]}" d="{"".join(d)}"/>')
+    o.append("</g>")
     return "".join(o)
 
 
@@ -358,108 +464,130 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
     show = T("opacity", "0").set(tb - 0.16, "1").set(te + 0.24, "0")
 
     # enemy: slide in, shake when hit, shrink away when it joins
-    ex = T("transform", "translate(70px,0)").tween(at(0), at(0.5), "translate(0,0)")
-    eo = T("opacity", "0").tween(at(0), at(0.4), "1")
-    for hit in (4.65, 8.65):
+    ex = T("transform", "translate(90px,0)").tween(at(0), at(0.5), "translate(0,0)")
+    eo = T("opacity", "0").tween(at(0), at(0.3), "1")
+    def shake(track, blink, hit):
         for i, dx in enumerate((9, -9, 6, -6, 0)):
-            ex.tween(at(hit + i * 0.1), at(hit + (i + 1) * 0.1), f"translate({dx}px,0)")
-        for i, v in enumerate(("0.2", "1", "0.2", "1")):
-            eo.set(at(hit + 0.05 + i * 0.1), v)
-    ex.set(reset, "translate(70px,0)")
-    es = T("transform", "scale(1) rotate(0deg)").tween(at(10.0), at(10.45), "scale(0) rotate(200deg)").set(reset, "scale(1) rotate(0deg)")
-    eo.set(at(10.45), "0")
-    sp = T("opacity", "0").set(at(10.4), "1").tween(at(10.9), at(11.2), "0")
-    sps = T("transform", "scale(.3)").set(at(10.39), "scale(.3)").tween(at(10.4), at(11.0), "scale(1.15)").set(reset, "scale(.3)")
+            track.tween(at(hit + i * 0.1), at(hit + (i + 1) * 0.1), f"translate({dx}px,0)")
+        for i, v in enumerate(("0", "1", "0", "1")):
+            blink.set(at(hit + 0.05 + i * 0.1), v)
 
-    # health bar
-    hp = T("transform", "scaleX(1)").tween(at(4.8), at(5.6), f"scaleX({hp1})").tween(at(8.8), at(9.6), "scaleX(0)").set(reset, "scaleX(1)")
+    shake(ex, eo, 4.65)
+    ex.tween(at(6.5), at(6.62), "translate(-30px,14px)").tween(at(6.62), at(6.85), "translate(0,0)")   # its own attack
+    shake(ex, eo, 10.45)
+    ex.set(reset, "translate(90px,0)")
+    es = T("transform", "scale(1)").tween(at(12.0), at(12.45), "scale(0)").set(reset, "scale(1)")
+    eo.set(at(12.45), "0")
+    sp = T("opacity", "0").set(at(12.4), "1").tween(at(12.9), at(13.2), "0")
+    sps = T("transform", "scale(.3)").set(at(12.39), "scale(.3)").tween(at(12.4), at(13.0), "scale(1.15)").set(reset, "scale(.3)")
+
+    # player slides in from the left, hops when attacking, flinches when hit
+    px = T("transform", "translate(-150px,0)").tween(at(0), at(0.5), "translate(0,0)")
+    po = T("opacity", "1")
+
+    # health bars and experience
+    hp = T("transform", "scaleX(1)").tween(at(4.8), at(5.6), f"scaleX({hp1})").tween(at(10.6), at(11.4), "scaleX(0)").set(reset, "scaleX(1)")
     hc = T("fill", c["hp"][0])
     if hp1 < 0.5:
         hc.set(at(5.3), c["hp"][1])
-    hc.set(at(9.2), c["hp"][2]).set(reset, c["hp"][0])
+    hc.set(at(11.0), c["hp"][2]).set(reset, c["hp"][0])
+    php = T("transform", "scaleX(1)").tween(at(7.0), at(7.6), f"scaleX({round(0.5 + hp1 / 2, 2)})").set(reset, "scaleX(1)")
+    e0 = round(hp1 * 0.6, 2)
+    exp = T("transform", f"scaleX({e0})").tween(at(14.5), at(15.6), f"scaleX({round(e0 + 0.45, 2)})").set(reset, f"scaleX({e0})")
 
-    # player hop, projectile and impact burst (one set per turn so each can take the technique's colour)
-    px = T("transform", "translate(0,0)")
+    # projectile and impact burst (one set per turn so each can take the technique's colour)
     fx = []
-    for k, use in enumerate((4.2, 8.2)):
-        px.tween(at(use), at(use + 0.15), "translate(14px,-4px)").tween(at(use + 0.15), at(use + 0.3), "translate(0,0)")
+    for k, use in enumerate((4.2, 10.0)):
+        px.tween(at(use), at(use + 0.15), "translate(16px,-6px)").tween(at(use + 0.15), at(use + 0.3), "translate(0,0)")
         pjo = T("opacity", "0").set(at(use + 0.15), "1").set(at(use + 0.45), "0")
-        pj = T("transform", "translate(0,0)").set(at(use + 0.14), "translate(0,0)").tween(at(use + 0.15), at(use + 0.45), f"translate({EX-168}px,{EY-176}px)").set(reset, "translate(0,0)")
+        pj = T("transform", "translate(0,0)").set(at(use + 0.14), "translate(0,0)").tween(at(use + 0.15), at(use + 0.45), f"translate({EX-190}px,{EY-124}px)").set(reset, "translate(0,0)")
         bso = T("opacity", "0").set(at(use + 0.45), "1").tween(at(use + 0.7), at(use + 0.82), "0")
-        bs = T("transform", "scale(.2)").set(at(use + 0.44), "scale(.2)").tween(at(use + 0.45), at(use + 0.78), "scale(1.5)").set(reset, "scale(.2)")
+        bs = T("transform", "scale(.2)").set(at(use + 0.44), "scale(.2)").tween(at(use + 0.45), at(use + 0.78), "scale(1.6)").set(reset, "scale(.2)")
         fx.append((pjo, pj, bso, bs, hit_col[k]))
+        if k == 0:
+            shake(px, po, 6.75)
+    px.set(reset, "translate(-150px,0)")
 
     # menu cursor and the chosen row
     cur, row = T("transform", "translate(0,0)"), 0
-    for start, target in ((2.5, picks[0]), (6.6, picks[1])):
+    for start, target in ((2.5, picks[0]), (8.4, picks[1])):
         t = start
         while row != target:
             row += 1 if target > row else -1
-            cur.tween(at(t), at(t + 0.12), f"translate(0,{row * 34}px)")
+            cur.set(at(t), f"translate(0,{row * 24}px)")
             t += 0.3
     cur.set(reset, "translate(0,0)")
     sel = [T("opacity", "0") for _ in range(4)]
-    sel[picks[0]].set(at(3.7), "1").set(at(6.2), "0")
-    sel[picks[1]].set(at(7.7), "1").set(at(10.4), "0")
+    for (a, b), k in (((3.7, 8.0), picks[0]), ((9.5, 12.4), picks[1])):
+        for i, v in enumerate(("1", "0", "1")):     # blink once, then stay lit
+            sel[k].set(at(a + i * 0.12), v)
+        sel[k].set(at(b), "0")
+    menu = T("opacity", "0").set(at(2.0), "1")       # the menu opens after the intro line
+    menu.set(reset, "0")
 
     # messages: each is shown for its windows and wiped in from the left
     def message(spans, line1, line2, fill2):
         vis, wipe = T("opacity", "0"), T("transform", "scaleX(1)")
         for a, b in spans:
             vis.set(at(a), "1").set(at(b), "0")
-            wipe.set(at(a) - 0.02, "scaleX(1)").tween(at(a), at(a + 0.55), "scaleX(0)")
-        return (f'<g class="{vis.name}" opacity="0">{txt(552, 40, line1, c["ink"], 13)}{txt(552, 60, line2, fill2, 13)}'
-                f'<rect class="{wipe.name}" style="transform-origin:822px 0" x="546" y="24" width="276" height="44" fill="{c["box"]}"/></g>')
+            wipe.set(at(a) - 0.02, "scaleX(1)").tween(at(a), at(a + 0.6), "scaleX(0)")
+        return (f'<g class="{vis.name}" opacity="0">{ptext(28, 224, line1, c["ink"])}{ptext(28, 250, line2, fill2)}'
+                f'<rect class="{wipe.name}" style="transform-origin:480px 0" x="22" y="218" width="458" height="54" fill="{c["panel"]}"/></g>')
 
     o = [f'<g class="{show.name}" opacity="0">', frame(c)]
-    # field
-    o.append(f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["sky"][0]}"/><stop offset="1" stop-color="{c["sky"][1]}"/></linearGradient>'
-             f'<clipPath id="fld"><rect x="12" y="12" width="512" height="240" rx="9"/></clipPath></defs>')
-    o.append(f'<g clip-path="url(#fld)"><rect x="12" y="12" width="512" height="240" fill="url(#sky)"/>'
-             f'<ellipse cx="268" cy="330" rx="440" ry="175" fill="{c["ground"]}"/></g>')
-    for cx, cy in ((EX, 170), (106, 240)):
-        o.append(f'<ellipse cx="{cx}" cy="{cy+3}" rx="92" ry="14" fill="{c["rim"]}"/><ellipse cx="{cx}" cy="{cy}" rx="92" ry="14" fill="{c["plat"]}"/>'
-                 f'<ellipse cx="{cx}" cy="{cy}" rx="46" ry="6" fill="{c["shadow"]}" opacity=".16"/>')
-    # enemy info
-    o.append(f'<rect x="28" y="28" width="204" height="52" rx="10" fill="{c["panel"]}" stroke="{c["line"]}" stroke-width="1.5"/>')
-    o.append(txt(42, 49, name, c["ink"], 13) + txt(218, 49, f"Lv{level}", c["muted"], 11, 600, 'text-anchor="end"'))
-    o.append(txt(42, 68, "HP", c["a"], 9.5) + f'<rect x="62" y="60" width="156" height="9" rx="4.5" fill="{c["line"]}"/>')
-    o.append(f'<g class="{hp.name}" style="transform-origin:62px 64px"><rect class="{hc.name}" x="62" y="60" width="156" height="9" rx="4.5" fill="{c["hp"][0]}"/></g>')
-    # player info
-    o.append(f'<rect x="300" y="190" width="204" height="52" rx="10" fill="{c["panel"]}" stroke="{c["line"]}" stroke-width="1.5"/>')
-    o.append(txt(314, 211, "HANKYEOL", c["ink"], 13) + txt(490, 211, "Lv26", c["muted"], 11, 600, 'text-anchor="end"'))
-    o.append(txt(314, 230, "HP", c["a"], 9.5) + f'<rect x="334" y="222" width="156" height="9" rx="4.5" fill="{c["hp"][0]}"/>')
+    # field: flat colour bands, platforms
+    o.append('<defs><clipPath id="fld"><rect x="8" y="8" width="824" height="192"/></clipPath></defs>')
+    o.append('<g clip-path="url(#fld)"><g shape-rendering="crispEdges">')
+    for y, h, col in ((8, 40, c["sky"][0]), (48, 36, c["sky"][1]), (84, 30, c["sky"][2]), (114, 40, c["ground"][0]), (154, 46, c["ground"][1])):
+        o.append(f'<rect x="8" y="{y}" width="824" height="{h}" fill="{col}"/>')
+    for cx, cy, rx in ((EX, 142, 96), (125, 196, 108)):
+        o.append(f'<ellipse cx="{cx}" cy="{cy+4}" rx="{rx}" ry="14" fill="{c["rim"]}"/><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="14" fill="{c["plat"]}"/>')
+    o.append("</g>")
     # sprites
-    o.append(f'<g class="{eo.name}" opacity="0"><g class="{ex.name}" style="transform:translate(70px,0)"><g class="bob">'
+    o.append(f'<g class="{po.name}"><g class="{px.name}" style="transform:translate(-150px,0)"><g transform="translate(70,90)">{sprite(T_BACK, pal, 11)}</g></g></g>')
+    o.append(f'<g class="{eo.name}" opacity="0"><g class="{ex.name}" style="transform:translate(90px,0)"><g class="bob">'
              f'<g class="{es.name}" style="transform-origin:{EX}px {EY}px"><g transform="translate({EX-64},{EY-64})">{sprite(ROBOTS[name], pal, 8)}</g></g></g></g></g>')
-    o.append(f'<g class="{px.name}"><g transform="translate(61,132)">{trainer(pal, 9, animate=False)}</g></g>')
     star = "M0 -24L5 -8L20 -14L10 0L20 14L5 8L0 24L-5 8L-20 14L-10 0L-20 -14L-5 -8Z"
     for pjo, pj, bso, bs, col in fx:
-        o.append(f'<g class="{pjo.name}" opacity="0"><g class="{pj.name}"><circle cx="168" cy="176" r="8" fill="{col}" opacity=".35"/><circle cx="168" cy="176" r="4.5" fill="{col}"/></g></g>')
-        o.append(f'<g class="{bso.name}" opacity="0"><g transform="translate({EX},{EY})"><path class="{bs.name}" d="{star}" fill="{col}" stroke="{c["panel"]}" stroke-width="2" stroke-linejoin="round"/></g></g>')
+        o.append(f'<g class="{pjo.name}" opacity="0"><g class="{pj.name}" shape-rendering="crispEdges"><rect x="181" y="115" width="18" height="18" fill="{col}" opacity=".4"/><rect x="185" y="119" width="10" height="10" fill="{col}"/></g></g>')
+        o.append(f'<g class="{bso.name}" opacity="0"><g transform="translate({EX},{EY})"><path class="{bs.name}" d="{star}" fill="{col}" stroke="{c["panel"]}" stroke-width="2"/></g></g>')
     spark = "M0 -9L2.2 -2.2L9 0L2.2 2.2L0 9L-2.2 2.2L-9 0L-2.2 -2.2Z"
     o.append(f'<g class="{sp.name}" opacity="0"><g transform="translate({EX},{EY})"><g class="{sps.name}">'
              + "".join(f'<path transform="translate({dx},{dy}) scale({s})" d="{spark}" fill="{col}"/>'
-                       for dx, dy, s, col in ((0, 0, 1.6, c["a"]), (-44, -26, 1, c["b"]), (40, -34, 0.8, c["warm"]), (34, 30, 1.1, c["b"]), (-36, 32, 0.7, c["a"])))
+                       for dx, dy, s, col in ((0, 0, 1.8, c["a"]), (-48, -28, 1.1, c["b"]), (44, -36, 0.9, c["warm"]), (38, 32, 1.2, c["b"]), (-40, 34, 0.8, c["a"])))
              + "</g></g></g>")
-    # message box
-    o.append(f'<rect x="536" y="12" width="292" height="64" rx="10" fill="{c["box"]}" stroke="{c["line"]}" stroke-width="1.5"/>')
-    o.append(message([(0, 2.0)], "A wild " + name, "appeared!", c["ink"]))
-    o.append(message([(2.0, 4.0), (6.2, 8.0)], "What will", "HANKYEOL do?", c["ink"]))
-    for k, (a, b) in enumerate(((4.0, 6.2), (8.0, 10.4))):
-        o.append(message([(a, b)], "HANKYEOL used", skills[picks[k]][0] + "!", hit_col[k]))
-    o.append(message([(10.4, BATTLE + 0.3)], name, "joined the lab!", c["a"]))
-    # technique menu
-    o.append(f'<rect x="536" y="84" width="292" height="168" rx="10" fill="{c["box"]}" stroke="{c["line"]}" stroke-width="1.5"/>')
-    o.append(txt(552, 103, "TECHNIQUES", c["muted"], 9.5, 700, 'letter-spacing=".1em"'))
-    for i, (s, tag) in enumerate(skills):
-        y = 110 + i * 34
-        o.append(f'<rect class="{sel[i].name}" opacity="0" x="543" y="{y}" width="278" height="30" rx="7" fill="{c["a"]}" fill-opacity=".14"/>')
-        o.append(txt(570, y + 19.5, s, c["ink"], 12, 600))
-        o.append(f'<rect x="{814 - len(tag) * 5.6 - 12:.1f}" y="{y + 7.5}" width="{len(tag) * 5.6 + 12:.1f}" height="15" rx="7.5" fill="{c["tag"][tag]}" fill-opacity=".16"/>'
-                 + txt(808, y + 18.5, tag, c["tag"][tag], 9, 700, 'text-anchor="end"'))
-    o.append(f'<path class="{cur.name}" d="M553 120l9 5l-9 5z" fill="{c["a"]}"/>')
     o.append("</g>")
+    # enemy status
+    o.append(window(c, 24, 20, 268, 56))
+    o.append(ptext(38, 31, name, c["ink"]) + ptext(278, 31, f"LV{level}", c["muted"], 2, "end"))
+    o.append(ptext(38, 54, "HP", c["a"]))
+    o.append(bar(c, 70, 57, 206, f'<g class="{hp.name}" style="transform-origin:70px 61px"><rect class="{hc.name}" x="70" y="57" width="206" height="9" fill="{c["hp"][0]}"/></g>'))
+    # player status
+    o.append(window(c, 228, 132, 264, 66))
+    o.append(ptext(242, 143, "HANKYEOL", c["ink"]) + ptext(478, 143, "LV26", c["muted"], 2, "end"))
+    o.append(ptext(242, 164, "HP", c["a"]))
+    o.append(bar(c, 274, 167, 202, f'<g class="{php.name}" style="transform-origin:274px 171px"><rect x="274" y="167" width="202" height="9" fill="{c["hp"][0]}"/></g>'))
+    o.append(ptext(242, 183, "EXP", c["muted"], 1))
+    o.append(f'<g shape-rendering="crispEdges"><rect x="274" y="184" width="202" height="5" fill="{c["line"]}"/>'
+             f'<g class="{exp.name}" style="transform-origin:274px 186px;transform:scaleX({e0})"><rect x="274" y="184" width="202" height="5" fill="{c["b"]}"/></g></g>')
+    # dialogue window
+    o.append(window(c, 8, 206, 824, 78))
+    o.append(message([(0, 2.0)], "A wild " + name, "appeared!", c["ink"]))
+    o.append(message([(2.0, 4.0), (8.0, 9.8)], "What will", "HANKYEOL do?", c["ink"]))
+    for k, (a, b) in enumerate(((4.0, 6.0), (9.8, 12.4))):
+        o.append(message([(a, b)], "HANKYEOL used", skills[picks[k]][0] + "!", hit_col[k]))
+    o.append(message([(6.0, 8.0)], name + " used", MOVES[name] + "!", c["warm"]))
+    o.append(message([(12.4, 14.2)], name, "joined the lab!", c["a"]))
+    o.append(message([(14.2, BATTLE + 0.3)], "HANKYEOL gained", f"{level * 7} EXP!", c["a"]))
+    o.append(f'<path class="more" shape-rendering="crispEdges" d="M462 264h12v3h-3v3h-6v-3h-3z" fill="{c["warm"]}"/>')
+    # technique menu
+    o.append(f'<g class="{menu.name}" opacity="0">' + window(c, 500, 170, 332, 114))
+    for i, (s, tag) in enumerate(skills):
+        y = 180 + i * 24
+        o.append(f'<rect class="{sel[i].name}" shape-rendering="crispEdges" opacity="0" x="508" y="{y}" width="316" height="22" fill="{c["a"]}" fill-opacity=".2"/>')
+        o.append(ptext(528, y + 4, s, c["ink"]))
+    o.append(f'<g class="{cur.name}"><g transform="translate(511,184)">{sprite(CURSOR, {"#": c["a"]}, 2)}</g></g>')
+    o.append("</g></g>")
     return "".join(o)
 
 
@@ -478,9 +606,11 @@ def build(c, grid, seed):
     bubble, flash = T("opacity", "0"), T("opacity", "0")
     battles, t, cur, facing_back = [], 0.7, start, False
 
-    def flicker(t0):
-        for i, v in enumerate(("0.9", "0", "0.9", "0")):
-            flash.tween(t0 + i * 0.1, t0 + (i + 1) * 0.1, v)
+    bars = [T("transform", "scaleX(0)"), T("transform", "scaleX(0)")]
+
+    def wipe(close0, close1, open0, open1):
+        for b in bars:
+            b.tween(close0, close1, "scaleX(1)").tween(open0, open1, "scaleX(0)")
 
     def face(t0, want_back):
         nonlocal facing_back
@@ -504,43 +634,48 @@ def build(c, grid, seed):
         face(t + 0.03, False)
         bubble.set(t + 0.05, "1").set(t + 0.7, "0")
         t += 0.75
-        flicker(t)
-        tb = t + 0.4
+        for j, v in enumerate(("1", "0", "1", "0")):
+            flash.set(t + 0.02 + j * 0.07, v)
+        wipe(t + 0.25, t + 0.6, t + 0.75, t + 1.05)
+        tb = t + 0.83
         skills = rnd.sample(SKILLS, 4)
         picks = rnd.sample(range(4), 2)
         battles.append(battle(c, pal, robots[i], skills, picks, round(rnd.uniform(0.3, 0.55), 2), rnd.randint(18, 64), tb, tracks))
-        flicker(tb + BATTLE)
-        t = tb + BATTLE + 0.7
+        te = tb + BATTLE
+        wipe(te - 0.2, te + 0.15, te + 0.33, te + 0.63)
+        t = te + 0.85
     total = round(t + 1.0, 2)
     fade = T("opacity", "0").tween(0, 0.5, "1").tween(total - 0.5, total, "0")
 
     css = "".join(tr.css(total) for tr in tracks)
-    css += (".gr{transform-box:fill-box;transform-origin:50% 100%;animation:sw 2.4s ease-in-out infinite alternate}"
-            ".g1{animation-delay:-.8s}.g2{animation-delay:-1.6s}"
-            "@keyframes sw{from{transform:skewX(-7deg)}to{transform:skewX(7deg)}}"
+    css += (".gr{animation:rs 1.4s steps(1) infinite}.g1{animation-delay:-.45s}.g2{animation-delay:-.9s}"
+            "@keyframes rs{0%{transform:translate(0,0)}50%{transform:translate(3px,0)}}"
             f".lg0{{animation:la {STEP}s steps(1) infinite}}.lg1{{animation:lb {STEP}s steps(1) infinite}}"
             "@keyframes la{0%{opacity:1}50%{opacity:0}}@keyframes lb{0%{opacity:0}50%{opacity:1}}"
-            f".hopw{{animation:hw {STEP}s steps(1) infinite}}@keyframes hw{{0%{{transform:translate(0,0)}}50%{{transform:translate(0,-1.5px)}}}}"
-            ".bob{animation:bob 1.3s ease-in-out infinite alternate}@keyframes bob{from{transform:translate(0,0)}to{transform:translate(0,-5px)}}"
-            ".dot{animation:dot 1.2s ease-in-out infinite alternate}@keyframes dot{from{opacity:.35}to{opacity:1}}"
+            f".hopw{{animation:hw {STEP}s steps(1) infinite}}@keyframes hw{{0%{{transform:translate(0,0)}}50%{{transform:translate(0,-3px)}}}}"
+            ".bob{animation:bob 1s steps(1) infinite}@keyframes bob{0%{transform:translate(0,0)}50%{transform:translate(0,-4px)}}"
+            ".dot{animation:dot 1s steps(1) infinite}@keyframes dot{0%{opacity:1}50%{opacity:.25}}"
+            ".more{animation:mo .7s steps(1) infinite}@keyframes mo{0%{transform:translate(0,0)}50%{transform:translate(0,3px)}}"
             "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
 
-    # trainer sprite is 30 x 36: centred on the 27px tile, feet on its bottom edge
-    ox, oy = (CELL - 30) / 2, CELL - 36 - 1
+    # trainer sprite is 30 x 36: as wide as a tile, feet on its bottom edge
+    oy = TILE - 36
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
          f'aria-label="A trainer walks through the contribution graph, meets wild robots and battles them with AI techniques">']
     o.append(f"<style>{css}</style>")
     o.append(f'<g class="{fade.name}">')
     o.append(overworld(c, grid))
     o.append(f'<g class="{move.name}" style="transform:{pos(start)}">'
-             f'<ellipse cx="{CELL/2}" cy="{CELL-2}" rx="10" ry="3.5" fill="{c["shadow"]}" opacity=".2"/>'
-             f'<g class="{bubble.name}" opacity="0"><rect x="{CELL/2-9}" y="{oy-22}" width="18" height="19" rx="5" fill="{c["panel"]}" stroke="{c["warm"]}" stroke-width="1.6"/>'
-             f'<text x="{CELL/2}" y="{oy-7.5}" text-anchor="middle" fill="{c["warm"]}" {MONO} font-size="13" font-weight="700">!</text></g>'
-             f'<g class="{flip.name}" style="transform-origin:{CELL/2}px 0"><g class="hopw"><g transform="translate({ox},{oy})">'
+             f'<g class="{bubble.name}" opacity="0" shape-rendering="crispEdges"><rect x="6" y="{oy-25}" width="18" height="21" fill="{c["win"]}"/><rect x="8" y="{oy-23}" width="14" height="17" fill="{c["panel"]}"/>'
+             f'{ptext(10, oy - 22, "!", c["warm"], 2)}</g>'
+             f'<g class="{flip.name}" style="transform-origin:{TILE/2}px 0"><g class="hopw"><g transform="translate(0,{oy})">'
              f'<g class="{front.name}">{trainer(pal, 3)}</g><g class="{back.name}" opacity="0">{trainer(pal, 3, back=True)}</g>'
              f'</g></g></g></g>')
     o.extend(battles)
-    o.append(f'<rect class="{flash.name}" opacity="0" width="{W}" height="{H}" rx="12" fill="{c["flash"]}"/>')
+    for k, b in enumerate(bars):
+        rows = "".join(f"M0 {i * H / 8:g}h{W}v{H / 8 + 0.5:g}h-{W}z" for i in range(8) if i % 2 == k)
+        o.append(f'<path class="{b.name}" shape-rendering="crispEdges" style="transform-origin:{W * k}px 0;transform:scaleX(0)" d="{rows}" fill="{c["flash"]}"/>')
+    o.append(f'<rect class="{flash.name}" opacity="0" width="{W}" height="{H}" fill="{c["flash"]}"/>')
     o.append("</g></svg>")
     return "\n".join(o), total, robots
 
