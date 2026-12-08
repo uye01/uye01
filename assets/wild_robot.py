@@ -504,8 +504,6 @@ def overworld(c, grid, route):
     o.append(window(c, 10, 9, 250, 28))
     o.append(f'<rect class="dot" shape-rendering="crispEdges" x="20" y="19" width="8" height="8" fill="{c["hp"][0]}"/>')
     o.append(ptext(36, 16, "WILD ROBOT FIELD", c["ink"], 2))
-    o.append(window(c, W - 10 - 284, 9, 284, 28))
-    o.append(ptext(W - 22, 16, "TALL GRASS = COMMITS", c["muted"], 2, "end"))
     return "".join(o)
 
 
