@@ -26,7 +26,7 @@ EX, EY = 684, 76     # centre of the enemy sprite in the battle scene
 
 THEMES = {
     "light": dict(panel="#FFFFFF", ink="#1E2128", muted="#5F6672", line="#D9DBE3", win="#1E2128", win2="#C4CAD6",
-                  a="#2C46C7", a2="#1F3394", b="#3FBBD8", warm="#CE6A6A", flash="#1E2128",
+                  a="#2C46C7", a2="#1F3394", b="#3FBBD8", warm="#CE6A6A", flash="#1E2128", edge="#1E2128", shade="#C9CED9",
                   cell=["#ECEEF2", "#9BE9A8", "#40C463", "#30A14E", "#216E39"],
                   blade=["#D5D9E0", "#40C463", "#216E39", "#17552B", "#0F3F1F"],
                   M="#C4CAD6", D="#7A8296", K="#1E2128", P="#3A4152", skin="#F2C9A0", hair="#3A2A20",
@@ -35,7 +35,7 @@ THEMES = {
                   tag=dict(VISION="#2A9CB8", CONTROL="#CE6A6A", GEN="#8A63D2", REPR="#2C46C7",
                            EFFIC="#B9801A", ROBOT="#30A14E", PLAN="#0F8F7E", PHYSICS="#C2569B")),
     "dark":  dict(panel="#11151D", ink="#ECEEF3", muted="#9AA3B4", line="#2F3646", win="#9AA3B4", win2="#3A4152",
-                  a="#7C93FF", a2="#5A70D8", b="#52D0EC", warm="#F08A8A", flash="#FFFFFF",
+                  a="#7C93FF", a2="#5A70D8", b="#52D0EC", warm="#F08A8A", flash="#FFFFFF", edge="#05070B", shade="#343C4D",
                   cell=["#171C24", "#0E4429", "#006D32", "#26A641", "#39D353"],
                   blade=["#242B37", "#26A641", "#39D353", "#0E4429", "#0B3A22"],
                   M="#AEB6C6", D="#6B7489", K="#4C556A", P="#8D96A8", skin="#F2C9A0", hair="#5A4636",
@@ -341,12 +341,28 @@ def runs(rows, s, x0=0, y0=0, on=None):
     return paths
 
 
-def sprite(art, pal, s):
-    p = runs(art.strip().splitlines(), s)
+def outlined(rows, top=True):
+    """Pad the grid by one cell and mark every empty cell that touches a filled one with "O"."""
+    w, h = len(rows[0]), len(rows)
+    g = ["." * (w + 2)] + ["." + r + "." for r in rows] + ["." * (w + 2)]
+    out = []
+    for y in range(h + 2):
+        row = ""
+        for x in range(w + 2):
+            near = any(0 <= y + dy < h + 2 and 0 <= x + dx < w + 2 and g[y + dy][x + dx] != "."
+                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            row += "O" if g[y][x] == "." and near and (top or y > 0) else g[y][x]
+        out.append(row)
+    return out
+
+
+def sprite(art, pal, s, outline=False, top=True):
+    rows = art.strip().splitlines()
+    p = runs(outlined(rows, top), s, -s, -s) if outline else runs(rows, s)
     return '<g shape-rendering="crispEdges">' + "".join(f'<path fill="{pal[ch]}" d="{"".join(d)}"/>' for ch, d in p.items()) + "</g>"
 
 
-def ptext(x, y, s, fill, px=2, anchor="start", extra=""):
+def ptext(x, y, s, fill, px=2, anchor="start", extra="", shadow=None):
     """Bitmap text; (x, y) is the top-left corner (top-right with anchor="end")."""
     s = s.upper()
     if anchor == "end":
@@ -354,7 +370,8 @@ def ptext(x, y, s, fill, px=2, anchor="start", extra=""):
     d = []
     for i, ch in enumerate(s):
         d += runs(FONT.get(ch, FONT["?"]).split("/"), px, x + i * 6 * px, y, on="#").get("#", [])
-    return f'<path shape-rendering="crispEdges" fill="{fill}" d="{"".join(d)}" {extra}/>'
+    body = f'<path shape-rendering="crispEdges" fill="{fill}" d="{"".join(d)}" {extra}/>'
+    return (f'<path shape-rendering="crispEdges" fill="{shadow}" transform="translate({px},{px})" d="{"".join(d)}"/>' if shadow else "") + body
 
 
 def window(c, x, y, w, h):
@@ -372,13 +389,13 @@ def bar(c, x, y, w, inner):
 
 def trainer(pal, s, back=False):
     """Body plus two alternating leg frames (10 x 12 pixels)."""
-    legs = "".join(f'<g class="lg{i}" transform="translate(0,{10*s})"{" opacity=\"0\"" if i else ""}>{sprite(a, pal, s)}</g>' for i, a in enumerate(LEGS))
-    return sprite(T_BACK if back else T_FRONT, pal, s) + legs
+    legs = "".join(f'<g class="lg{i}" transform="translate(0,{10*s})"{" opacity=\"0\"" if i else ""}>{sprite(a, pal, s, True, top=False)}</g>' for i, a in enumerate(LEGS))
+    return sprite(T_BACK if back else T_FRONT, pal, s, True) + legs
 
 
 def palette(c):
     return {"M": c["M"], "D": c["D"], "K": c["K"], "A": c["a"], "L": c["b"], "R": c["warm"], "W": "#FFFFFF",
-            "C": c["a"], "c": c["a2"], "S": c["skin"], "H": c["hair"], "E": "#1E2128", "B": c["b"], "P": c["P"]}
+            "C": c["a"], "c": c["a2"], "S": c["skin"], "H": c["hair"], "E": "#1E2128", "B": c["b"], "P": c["P"], "O": c["edge"]}
 
 
 def cell_xy(col, row):
@@ -531,7 +548,7 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
         for a, b in spans:
             vis.set(at(a), "1").set(at(b), "0")
             wipe.set(at(a) - 0.02, "scaleX(1)").tween(at(a), at(a + 0.6), "scaleX(0)")
-        return (f'<g class="{vis.name}" opacity="0">{ptext(28, 224, line1, c["ink"])}{ptext(28, 250, line2, fill2)}'
+        return (f'<g class="{vis.name}" opacity="0">{ptext(28, 224, line1, c["ink"], shadow=c["shade"])}{ptext(28, 250, line2, fill2, shadow=c["shade"])}'
                 f'<rect class="{wipe.name}" style="transform-origin:480px 0" x="22" y="218" width="458" height="54" fill="{c["panel"]}"/></g>')
 
     o = [f'<g class="{show.name}" opacity="0">', frame(c)]
@@ -544,9 +561,9 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
         o.append(f'<ellipse cx="{cx}" cy="{cy+4}" rx="{rx}" ry="14" fill="{c["rim"]}"/><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="14" fill="{c["plat"]}"/>')
     o.append("</g>")
     # sprites
-    o.append(f'<g class="{po.name}"><g class="{px.name}" style="transform:translate(-150px,0)"><g transform="translate(70,90)">{sprite(T_BACK, pal, 11)}</g></g></g>')
+    o.append(f'<g class="{po.name}"><g class="{px.name}" style="transform:translate(-150px,0)"><g transform="translate(70,90)">{sprite(T_BACK, pal, 11, True)}</g></g></g>')
     o.append(f'<g class="{eo.name}" opacity="0"><g class="{ex.name}" style="transform:translate(90px,0)"><g class="bob">'
-             f'<g class="{es.name}" style="transform-origin:{EX}px {EY}px"><g transform="translate({EX-64},{EY-64})">{sprite(ROBOTS[name], pal, 8)}</g></g></g></g></g>')
+             f'<g class="{es.name}" style="transform-origin:{EX}px {EY}px"><g transform="translate({EX-64},{EY-64})">{sprite(ROBOTS[name], pal, 8, True)}</g></g></g></g></g>')
     star = "M0 -24L5 -8L20 -14L10 0L20 14L5 8L0 24L-5 8L-20 14L-10 0L-20 -14L-5 -8Z"
     for pjo, pj, bso, bs, col in fx:
         o.append(f'<g class="{pjo.name}" opacity="0"><g class="{pj.name}" shape-rendering="crispEdges"><rect x="181" y="115" width="18" height="18" fill="{col}" opacity=".4"/><rect x="185" y="119" width="10" height="10" fill="{col}"/></g></g>')
@@ -559,12 +576,12 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
     o.append("</g>")
     # enemy status
     o.append(window(c, 24, 20, 268, 56))
-    o.append(ptext(38, 31, name, c["ink"]) + ptext(278, 31, f"LV{level}", c["muted"], 2, "end"))
+    o.append(ptext(38, 31, name, c["ink"], shadow=c["shade"]) + ptext(278, 31, f"LV{level}", c["muted"], 2, "end"))
     o.append(ptext(38, 54, "HP", c["a"]))
     o.append(bar(c, 70, 57, 206, f'<g class="{hp.name}" style="transform-origin:70px 61px"><rect class="{hc.name}" x="70" y="57" width="206" height="9" fill="{c["hp"][0]}"/></g>'))
     # player status
     o.append(window(c, 228, 132, 264, 66))
-    o.append(ptext(242, 143, "HANKYEOL", c["ink"]) + ptext(478, 143, "LV26", c["muted"], 2, "end"))
+    o.append(ptext(242, 143, "HANKYEOL", c["ink"], shadow=c["shade"]) + ptext(478, 143, "LV26", c["muted"], 2, "end"))
     o.append(ptext(242, 164, "HP", c["a"]))
     o.append(bar(c, 274, 167, 202, f'<g class="{php.name}" style="transform-origin:274px 171px"><rect x="274" y="167" width="202" height="9" fill="{c["hp"][0]}"/></g>'))
     o.append(ptext(242, 183, "EXP", c["muted"], 1))
@@ -585,7 +602,7 @@ def battle(c, pal, name, skills, picks, hp1, level, tb, tracks):
     for i, (s, tag) in enumerate(skills):
         y = 180 + i * 24
         o.append(f'<rect class="{sel[i].name}" shape-rendering="crispEdges" opacity="0" x="508" y="{y}" width="316" height="22" fill="{c["a"]}" fill-opacity=".2"/>')
-        o.append(ptext(528, y + 4, s, c["ink"]))
+        o.append(ptext(528, y + 4, s, c["ink"], shadow=c["shade"]))
     o.append(f'<g class="{cur.name}"><g transform="translate(511,184)">{sprite(CURSOR, {"#": c["a"]}, 2)}</g></g>')
     o.append("</g></g>")
     return "".join(o)
