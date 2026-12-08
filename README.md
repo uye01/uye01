@@ -13,8 +13,8 @@
 </a>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-push-dark.svg">
-  <img src="https://raw.githubusercontent.com/uye01/uye01/main/assets/robot-push-light.svg" width="100%" alt="A small robot gets stuck against a box, then pushes it away">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uye01/uye01/output/wild-robot-dark.svg">
+  <img src="https://raw.githubusercontent.com/uye01/uye01/output/wild-robot-light.svg" width="100%" alt="A trainer walks through the contribution graph, meets wild robots and battles them with AI techniques">
 </picture>
 
 </div>

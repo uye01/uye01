@@ -1,8 +1,8 @@
-name: Generate contribution snake
+name: Generate wild robot animation
 
 on:
   schedule:
-    - cron: "0 0 * * *"   # regenerate daily at midnight UTC
+    - cron: "0 */6 * * *"   # re-roll the route, robots and techniques every 6 hours
   workflow_dispatch:       # allow manual runs from the Actions tab
   push:
     branches:
@@ -16,13 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Generate snake SVGs
-        uses: Platane/snk/svg-only@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+      - uses: actions/checkout@v4
+
+      - name: Generate SVGs from the contribution graph
+        run: python3 assets/wild_robot.py dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_LOGIN: ${{ github.repository_owner }}
 
       - name: Publish to output branch
         uses: crazy-max/ghaction-github-pages@v4
